@@ -58,6 +58,132 @@ class InstallTest(unittest.TestCase):
         self.assertIn("skip skill ship", res.stderr)
         self.assertEqual((mine / "SKILL.md").read_text(), "my own ship skill\n")
 
+    def test_wire_hooks_merges_once(self):
+        self.dest.mkdir()
+        settings = self.dest / "settings.json"
+        settings.write_text(
+            json.dumps(
+                {
+                    "model": "opus",
+                    "hooks": {
+                        "Stop": [{"hooks": [{"type": "command", "command": "mine.sh"}]}]
+                    },
+                }
+            )
+        )
+        example = json.loads((ROOT / "hooks/settings.example.json").read_text())[
+            "hooks"
+        ]
+
+        def wire():
+            env = {**os.environ, "CLAUDE_DIR": str(self.dest)}
+            return subprocess.run(
+                [str(ROOT / "install.sh"), "--wire-hooks", str(self.cfg)],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        res = wire()
+        self.assertEqual(res.returncode, 0, res.stderr)
+        got = json.loads(settings.read_text())
+        self.assertEqual(got["model"], "opus")
+        baks = list(self.dest.glob("settings.json.bak-*"))
+        self.assertEqual(len(baks), 1)
+        self.assertNotIn("acceptance-guard", baks[0].read_text())
+        commands = {
+            e: [h["command"] for g in gs for h in g["hooks"]]
+            for e, gs in got["hooks"].items()
+        }
+        self.assertIn("mine.sh", commands["Stop"])
+        for event, groups in example.items():
+            for g in groups:
+                for h in g["hooks"]:
+                    # CLAUDE_DIR is not ~/.claude: commands point at the hooks it installed.
+                    want = h["command"].replace("$HOME/.claude", str(self.dest))
+                    self.assertIn(want, commands[event])
+                    self.assertTrue(os.access(want, os.X_OK), want)
+
+        res = wire()
+        self.assertIn("already wired", res.stdout)
+        self.assertEqual(json.loads(settings.read_text()), got)
+
+    def test_wire_hooks_after_config_and_unknown_option(self):
+        env = {**os.environ, "CLAUDE_DIR": str(self.dest)}
+
+        def run(*args):
+            return subprocess.run(
+                [str(ROOT / "install.sh"), *args],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+
+        self.assertEqual(run(str(self.cfg), "--wire-hooks").returncode, 0)
+        self.assertTrue((self.dest / "settings.json").exists())
+        bad = run("--wire", str(self.cfg))
+        self.assertEqual(bad.returncode, 2)
+        self.assertIn("unknown option", bad.stderr)
+
+    def test_wire_hooks_skips_hooks_wired_by_hand(self):
+        self.dest.mkdir()
+        mine = {
+            "hooks": {
+                "Stop": [
+                    {
+                        "hooks": [
+                            {
+                                "type": "command",
+                                "command": str(self.dest / "hooks/acceptance-stop.sh"),
+                            }
+                        ]
+                    }
+                ]
+            }
+        }
+        (self.dest / "settings.json").write_text(json.dumps(mine))
+        res = subprocess.run(
+            [str(ROOT / "install.sh"), "--wire-hooks", str(self.cfg)],
+            env={**os.environ, "CLAUDE_DIR": str(self.dest)},
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        got = json.loads((self.dest / "settings.json").read_text())
+        self.assertEqual(len(got["hooks"]["Stop"]), 1)
+
+    def test_wire_hooks_completes_partial_matcher(self):
+        self.dest.mkdir()
+        settings = self.dest / "settings.json"
+        guard = str(self.dest / "hooks/acceptance-guard.sh")
+        groups = [
+            {"matcher": "Edit", "hooks": [{"type": "command", "command": guard}]},
+            {
+                "matcher": "Bash",
+                "hooks": [{"type": "command", "command": "/other/acceptance-guard.sh"}],
+            },
+        ]
+        settings.write_text(json.dumps({"hooks": {"PreToolUse": groups}}))
+        for _ in range(2):
+            subprocess.run(
+                [str(ROOT / "install.sh"), "--wire-hooks", str(self.cfg)],
+                env={**os.environ, "CLAUDE_DIR": str(self.dest)},
+                check=True,
+                capture_output=True,
+            )
+            actual = json.loads(settings.read_text())["hooks"]["PreToolUse"]
+            self.assertEqual(actual[:2], groups)
+            self.assertEqual(len(actual), 3)
+            self.assertEqual(actual[2]["matcher"], "Write|MultiEdit|Bash")
+            self.assertEqual(actual[2]["hooks"][0]["command"], guard)
+
+    def test_without_wire_hooks_settings_untouched(self):
+        install(self.dest, self.cfg)
+        self.assertFalse((self.dest / "settings.json").exists())
+
     def test_missing_config(self):
         res = install(self.dest, self.tmp / "nope.json")
         self.assertEqual(res.returncode, 2)

@@ -77,7 +77,7 @@ The model (via OpenCode) edits files only: no shell, no git. The coordinator doe
 2. Stall: the script kills OpenCode after 10 minutes with no new log output and exits `124`; that is a stalled try.
 3. Check the result: `git -C <wt> status` shows only owned paths; read the diff before running anything; run lint and the full suite on a copy (`rsync -a --exclude .git --exclude opencode.json <wt>/ <new temp dir>/`).
 4. Failing → never fix it yourself. One more run of the same script with `OC_FINDINGS="<failing checks and output>"`. Two failed tries → a Claude **fixer**; a stalled try → the Claude implementer. The model's tries and that fixer together are one implementer attempt (the "fails twice" rule and the budget).
-5. Green → `git add` exactly the changed owned paths and the slice spec; commit `feat: <project> <NN>-<slug>`; `git -C <wt> fetch origin && git -C <wt> merge origin/dev`; on a fresh copy rerun lint and the suite, then run the spec's Exercise and keep the exact output; push and open the PR with the implementer's `gh pr create` and body format (`## Exercised` = that output). Defaults in the model's report → `Defaults:`.
+5. Green → follow the implementer brief’s integration, verification, commit and PR steps. Run the integrated lint, suite and Exercise on a fresh copy and include the exact output in the PR. Defaults in the model's report → `Defaults:`.
 
 ## 3. Integration check (after every merge)
 
@@ -132,5 +132,5 @@ No token or usage figures in the PR. Never merge it.
 ## 5. Report
 
 1. `python3 ~/.claude/skills/run-project/usage.py <this session's transcript> <project> --repo <repo> --since "<command-name>/run-project</command-name>" --label "run <date>"` (transcript: newest `*.jsonl` in `~/.claude/projects/<cwd as dashes>/`). It writes only to `~/.claude/project-usage/<repo>-<project>.md`, the same file `/plan-project` uses.
-2. Retro: write the run's lessons (what broke in the setup, not in the code: each failure → where it happened → the smallest skill/brief/script change) to `~/.claude/project-runs/<repo>-<project>/lessons.md` and propose those changes to the owner.
+2. Retro: write the run's lessons (what broke in the setup, not in the code: each failure → where it happened → the smallest skill/brief/script change, or a `REVIEW.md` line for a review miss) to `~/.claude/project-runs/<repo>-<project>/lessons.md` and propose those changes to the owner.
 3. Tell the owner: release PR URL, release candidate, merged / failed / paused slices, metrics (attempts, retries, owner interventions, escaped bugs, elapsed), usage file path. Usage numbers go in the session reply only.
