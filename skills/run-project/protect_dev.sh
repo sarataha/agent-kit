@@ -9,7 +9,8 @@ body='{"name":"keep dev","target":"branch","enforcement":"active",
  "rules":[{"type":"deletion"},{"type":"non_fast_forward"}]}'
 id=$(gh api "repos/$repo/rulesets" --jq '.[] | select(.name == "keep dev") | .id' | head -1)
 if [ -z "$id" ]; then
-  gh api -X POST "repos/$repo/rulesets" --input - <<<"$body" >/dev/null && echo created
+  gh api -X POST "repos/$repo/rulesets" --input - <<<"$body" >/dev/null
+  echo created
   exit 0
 fi
 have=$(gh api "repos/$repo/rulesets/$id" --jq '[.enforcement, ([.rules[].type] | sort | join(","))] | join(" ")')

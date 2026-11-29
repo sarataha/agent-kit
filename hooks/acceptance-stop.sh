@@ -1,25 +1,20 @@
 #!/usr/bin/env bash
 # Stop: run the active build's acceptance tests; block the stop once if they fail.
-# The build is found via the session's repo or ~/.claude/ship-active (written by /ship), so cwd does not matter.
-# The pointer counts only for the session that wrote it (line 1: path, line 2: session=<id>).
+# The session record lives outside the checkout and is registered by the workflow.
 input=$(cat)
-cwd=$(jq -r '.cwd // empty' <<<"$input")
 sid=$(jq -r '.session_id // empty' <<<"$input")
-root=$(git -C "${cwd:-.}" rev-parse --show-toplevel 2>/dev/null)
-if [ ! -f "$root/.claude/ship-acceptance.json" ]; then
-  root=""
-  ptr=$(cat ~/.claude/ship-active 2>/dev/null | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
-  [ -n "$sid" ] && [ "$(sed -n '2s/^session=[[:space:]]*//p' <<<"$ptr")" = "$sid" ] && root=$(sed -n 1p <<<"$ptr")
-fi
-marker="$root/.claude/ship-acceptance.json"
-[ -n "$root" ] && [ -f "$marker" ] || exit 0
+[[ "$sid" =~ ^[a-zA-Z0-9_-]+$ ]] || exit 0
+record="$HOME/.claude/ship-sessions/$sid.json"
+[ -f "$record" ] || exit 0
+# Read once so a concurrent rebind cannot mix the root and command.
+state=$(cat "$record") || exit 2
+root=$(jq -er '.root' <<<"$state") || exit 2
+branch=$(jq -er '.branch' <<<"$state") || exit 2
+cmd=$(jq -er '.cmd' <<<"$state") || exit 2
+[ -f "$root/.claude/ship-acceptance.json" ] || exit 0
+current=$(git -C "$root" symbolic-ref -q HEAD || git -C "$root" rev-parse HEAD) || exit 2
+[ "$current" = "$branch" ] || exit 0
 again=$(jq -r '.stop_hook_active // false' <<<"$input")
-cmd=$(jq -er '.cmd' "$marker" 2>/dev/null) || {
-  # Block once, then let the session end so a broken marker can't trap it.
-  [ "$again" = "true" ] && { jq -n --arg m "$marker" '{systemMessage: ("Acceptance marker unreadable: " + $m)}'; exit 0; }
-  echo "Acceptance marker $marker is unreadable; restore it." >&2
-  exit 2
-}
 
 out=$(cd "$root" && bash -c "$cmd" 2>&1) && exit 0
 # Already blocked once this turn: let it stop, but say so.

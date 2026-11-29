@@ -53,4 +53,4 @@ needs-review or blocked → also `gh pr edit <pr> --add-label needs-human` (with
 
 Verdict, SHA, the where-to-look list. The owner merges.
 
-After the merge (`gh pr view <pr> --json state` is `MERGED`), remove `.claude/ship-acceptance.json`, `.claude/ship-next.md` and `~/.claude/ship-active` (if its first line is this checkout). Not merged yet → leave them; the owner may still ask for changes.
+After the merge (`gh pr view <pr> --json state` is `MERGED`), remove `.claude/ship-acceptance.json` and `.claude/ship-next.md`, then run `~/.claude/skills/_forge/acceptance-session.sh clear <checkout>`. Not merged yet → leave them; the owner may still ask for changes.

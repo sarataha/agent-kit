@@ -47,11 +47,11 @@ root=$(git -C "${dir:-.}" rev-parse --show-toplevel 2>/dev/null)
 # Bash may run from outside the repo (e.g. `cd <worktree> && ...`): also check the active build.
 roots=()
 [ -n "$root" ] && roots+=("$root")
-# The pointer counts only for the session that wrote it (line 1: path, line 2: session=<id>).
-ptr=$(cat ~/.claude/ship-active 2>/dev/null | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
 sid=$(jq -r '.session_id // empty' <<<"$input")
 active=""
-[ -n "$sid" ] && [ "$(sed -n '2s/^session=[[:space:]]*//p' <<<"$ptr")" = "$sid" ] && active=$(sed -n 1p <<<"$ptr")
+if [[ "$sid" =~ ^[a-zA-Z0-9_-]+$ ]]; then
+  active=$(jq -r '.root // empty' "$HOME/.claude/ship-sessions/$sid.json" 2>/dev/null)
+fi
 [ "$tool" = "Bash" ] && [ -n "$active" ] && [ "$active" != "$root" ] && roots+=("$active")
 [ ${#roots[@]} -eq 0 ] && exit 0
 

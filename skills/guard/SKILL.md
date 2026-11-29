@@ -12,7 +12,7 @@ Goal: PR is green, mergeable, and every review comment is answered. You fix your
 ## Setup
 
 - Repo missing from the argument and cwd isn't inside the repo → ask which repo. Work in the repo checkout.
-- `gh pr view <pr> --json headRefName,baseRefName,headRefOid,mergeStateStatus`. Find the build's checkout: the worktree in `git worktree list --porcelain` whose branch is the head branch (where `/ship` left the marker); use it, else check out the head branch. Its HEAD must equal `headRefOid` (fetch and fast-forward if behind; otherwise stop and report). It has a marker → rebind the pointer to this session: `printf '%s\nsession=%s\n' "<checkout root>" "$CLAUDE_CODE_SESSION_ID" > ~/.claude/ship-active`.
+- `gh pr view <pr> --json headRefName,baseRefName,headRefOid,mergeStateStatus`. Find the build's checkout: the worktree in `git worktree list --porcelain` whose branch is the head branch (where `/ship` left the marker); use it, else check out the head branch. Its HEAD must equal `headRefOid` (fetch and fast-forward if behind; otherwise stop and report). It has a marker → establish and register the test command as in /ship step 2 (including for a checkout created before session registration was added).
 - Read repo `AGENTS.md` for lint/test commands.
 
 ## Loop (max 6 iterations)

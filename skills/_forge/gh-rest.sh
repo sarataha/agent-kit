@@ -23,9 +23,15 @@ case $cmd in
   # reply <pr> <comment-id> <body-file>
   reply)            api -X POST "repos/$repo/pulls/$1/comments/$2/replies" -F body=@"$3" ;;
   reviews)          api --paginate "repos/$repo/pulls/$1/reviews" ;;
-  # checks <sha>: check runs + legacy statuses, one line each: <name> <status> <conclusion> <id>
-  checks)           api --paginate "repos/$repo/commits/$1/check-runs" -q '.check_runs[] | "\(.name) \(.status) \(.conclusion // "-") \(.id)"'
-                    api "repos/$repo/commits/$1/status" -q '.statuses[] | "\(.context) completed \(.state) -"' ;;
+  # Tab-separated name and result. Keep the newest ID per name in each API;
+  # a shared name passes only if both the check run and legacy status pass.
+  checks)
+    runs=$(api --paginate "repos/$repo/commits/$1/check-runs?filter=all" --jq '.check_runs[] | {name, id, source:"check", result:(if .status == "completed" then .conclusion else .status end)}')
+    statuses=$(api --paginate "repos/$repo/commits/$1/statuses" --jq '.[] | {name:.context, id, source:"status", result:.state}')
+    printf '%s\n' "$runs" "$statuses" | jq -sr '
+      group_by([.name,.source]) | map(max_by(.id)) | group_by(.name)[] |
+      [.[0].name, (if all(.result == "success") then "success" else "unsuccessful" end)] | @tsv'
+    ;;
   job-log)          api "repos/$repo/actions/jobs/$1/logs" ;;
   run-of-job)       api "repos/$repo/actions/jobs/$1" -q .run_id ;;
   rerun-failed)     api -X POST "repos/$repo/actions/runs/$1/rerun-failed-jobs" ;;

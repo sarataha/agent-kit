@@ -46,7 +46,7 @@ block agent-kit "$(hit '^\.claude/|(^|/)(AGENTS|CLAUDE|REVIEW)\.md$')"
 base=$(jq -r .base.ref <<<"$json")
 agents=$(ghr file AGENTS.md "$base" 2>/dev/null || true)
 sens=$(sed -n 's/^- Sensitive paths[^:]*: *//p' <<<"$agents" | tr ',' '\n' | tr -d '`' \
-  | sed 's/^ *//; s/ *$//' | grep -v -e '^$' -e '^<' || true)
+  | sed -E 's/[[:space:]]+\([^)]*\)\.?[[:space:]]*$//; s/^ *//; s/ *$//' | grep -v -e '^$' -e '^<' || true)
 if [ -n "$sens" ]; then
   h=$(SENS="$sens" awk 'BEGIN{n=split(ENVIRON["SENS"],p,"\n")} {for(i=1;i<=n;i++) if(index($0,p[i])==1){print; next}}' <<<"$files" \
     | head -5 | paste -sd, - || true)
@@ -64,8 +64,8 @@ else
   # Docs-only diffs match CI `paths-ignore` (`**/*.md`, `docs/**`): a check that never ran is fine, a failed one is not.
   docs_only=$(grep -vqE '(\.md$|^docs/)' <<<"$files" && echo 0 || echo 1)
   bad=$(while read -r name; do
-    awk -v n="$name" '$1==n && $2=="completed" && $3=="success"{ok=1} END{exit !ok}' <<<"$runs" && continue
-    [ "$docs_only" = 1 ] && ! awk -v n="$name" '$1==n{f=1} END{exit !f}' <<<"$runs" && continue
+    awk -F '\t' -v n="$name" '$1==n && $2=="success"{ok=1} END{exit !ok}' <<<"$runs" && continue
+    [ "$docs_only" = 1 ] && ! awk -F '\t' -v n="$name" '$1==n{f=1} END{exit !f}' <<<"$runs" && continue
     echo "$name"
   done <<<"$req" | paste -sd, - || true)
   [ "$docs_only" = 1 ] && echo "TRIGGER required-checks: docs-only diff; checks without a run accepted"

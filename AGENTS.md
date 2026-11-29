@@ -25,7 +25,7 @@ Use the `verify` skill (`.claude/skills/verify/SKILL.md`). Paste the output.
 - Review rules: `REVIEW.md`.
 
 ## Boundaries
-- Sensitive paths (always human review): `hooks/` (they gate what agents may do), `skills/land/` (the merge-risk verdict).
+- Sensitive paths: `hooks/`, `skills/land/`
 - Test data: fixture specs in `tests/fixtures/` only. Never real customer data.
 
 Required checks: lint, test
