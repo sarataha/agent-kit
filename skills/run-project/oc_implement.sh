@@ -2,7 +2,7 @@
 # Run an open model (via OpenCode) as a slice implementer, locked to the slice's owned paths.
 # Usage: oc_implement.sh <model> <worktree> <slice spec path> <log file> <acceptance test file>... [-- <owned path>...]
 # Owned paths default to the spec's `Owns:` line (read from the worktree); `--` paths override it.
-# Writes <worktree>/opencode.json (git-excluded): edit allowed only on owned paths and the slice spec,
+# Writes <worktree>/opencode.json (temporary; requires an unused path): edit allowed only on owned paths and the slice spec,
 # acceptance tests denied, no shell, no web, nothing outside the worktree. The model never commits:
 # the coordinator reviews, tests, commits, pushes and opens the PR. Prints the final report.
 set -euo pipefail
@@ -35,11 +35,13 @@ cfg = {
     "permission": {"*": "deny", "read": "allow", "glob": "allow", "grep": "allow", "list": "allow",
                    "edit": edit, "bash": "deny", "webfetch": "deny", "external_directory": "deny"},
 }
-json.dump(cfg, open(out, "w"), indent=2)
+try:
+    with open(out, "x") as f:
+        json.dump(cfg, f, indent=2)
+except FileExistsError:
+    sys.exit(f"Existing project config at {out}; use the Claude implementer.")
 PY
-excl="$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir)/info/exclude"
-mkdir -p "$(dirname "$excl")"
-grep -qx 'opencode.json' "$excl" 2>/dev/null || echo 'opencode.json' >> "$excl"
+trap 'rm -f "$wt/opencode.json"' EXIT
 
 prompt="Implement the slice spec ${spec} in this repository. First read AGENTS.md, the project's architecture.md next to the spec, the code the spec names, and the acceptance tests (${tests[*]}), and follow the existing patterns exactly. Make the acceptance tests pass WITHOUT editing them. You may only edit: ${owns[*]} (and add a row under ## Decisions in ${spec} for any small default you choose). You have no shell, so you cannot run tests: check your code against every test by reading carefully. Do not touch git. End with a short report: files changed, which test each part satisfies, defaults chosen, anything you are unsure about."
 [ -n "${OC_FINDINGS:-}" ] && prompt="$prompt Your previous attempt failed checks; fix these: ${OC_FINDINGS}"

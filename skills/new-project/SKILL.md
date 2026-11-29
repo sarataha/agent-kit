@@ -33,7 +33,7 @@ Use the `verify` skill (`.claude/skills/verify/SKILL.md`).
 <only what a linter can't enforce>
 
 ## Boundaries
-- Sensitive paths (always human review): <auth/billing/license/customer-data dirs>
+- Sensitive paths: <comma-separated paths only>
 - Test data: seeded fake data only (`<seed cmd>`, fixed seed). Never real customer data.
 
 Required checks: lint, test

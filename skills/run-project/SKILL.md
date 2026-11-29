@@ -55,7 +55,7 @@ Frontier = `pending` slices whose `Depends on:` are all `merged`. Start frontier
 4. **reviewer** and **spec-check** agents (background, in parallel), both given the PR's current head SHA. Each reply starts `REVIEWED <sha>`.
 5. Blocking findings, a `not met` / `unproven`, or a changed acceptance test → **fixer** agent, then one more review round on the new head. Max 2 rounds. Cheap non-blocking findings may go to the same fixer. Record every declined finding with its reason (release PR).
 6. Merge gate on the candidate, all of:
-   - **CI:** `gh pr checks <pr> --watch` finished; then `gh api --paginate repos/<owner>/<repo>/commits/<candidate>/check-runs --jq '.check_runs[] | [.name, .conclusion, .started_at] | @tsv'`, keeping only the latest `started_at` per name (re-runs repeat names): every name on the `Required checks:` line of `AGENTS.md` on `dev` is `success` (no such line → every name is `success` and at least one ran). CI on that SHA, not the agent's local claim.
+   - **CI:** `gh pr checks <pr> --watch` finished; then `~/.claude/skills/_forge/gh-rest.sh checks <owner>/<repo> <candidate>` returns one tab-separated name and result per check: every name on the `Required checks:` line of `AGENTS.md` on `dev` is `success` (no such line → every name is `success` and at least one ran). CI on that SHA, not the agent's local claim.
    - **Reviews:** the latest reviewer and spec-check `REVIEWED` SHA equals the candidate. Anything pushed after them → another review round on the new commits first (counts toward the 2 rounds).
    - **Findings:** no blocking finding `open` in the status file: each is `fixed <sha>` (confirmed by the later round) or `declined` with a reason.
    - **Acceptance:** `git diff <baseline> <candidate> -- <test files>` empty, or exactly an edit the owner approved. `git diff <baseline> <candidate> -- <runner files>` non-empty → the reviewer must confirm no acceptance test is excluded or skipped; record it.
@@ -74,8 +74,8 @@ A slice whose implementer or merge gate fails twice → `failed`; its dependents
 The model (via OpenCode) edits files only: no shell, no git. The coordinator does the rest.
 
 1. Run `~/.claude/skills/run-project/oc_implement.sh <model> <wt> specs/<project>/<NN>-<slug>.md $S/<NN>-oc.log <acceptance test files from the status file>` (background Bash). It locks OpenCode to the spec's `Owns:` paths and the slice spec, denies the acceptance tests, and prints the model's report.
-2. Stall: the script kills OpenCode after 10 minutes with no new log output and exits `124`; that is a stalled try.
-3. Check the result: `git -C <wt> status` shows only owned paths; read the diff before running anything; run lint and the full suite on a copy (`rsync -a --exclude .git --exclude opencode.json <wt>/ <new temp dir>/`).
+2. Existing project `opencode.json` → use the Claude implementer. Stall: the script kills OpenCode after 10 minutes with no new log output and exits `124`; that is a stalled try.
+3. Check the result: `git -C <wt> status` shows only owned paths; read the diff before running anything; run lint and the full suite on a copy (`rsync -a --exclude .git <wt>/ <new temp dir>/`).
 4. Failing → never fix it yourself. One more run of the same script with `OC_FINDINGS="<failing checks and output>"`. Two failed tries → a Claude **fixer**; a stalled try → the Claude implementer. The model's tries and that fixer together are one implementer attempt (the "fails twice" rule and the budget).
 5. Green → follow the implementer brief’s integration, verification, commit and PR steps. Run the integrated lint, suite and Exercise on a fresh copy and include the exact output in the PR. Defaults in the model's report → `Defaults:`.
 

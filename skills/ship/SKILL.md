@@ -32,15 +32,14 @@ The agent that writes the code must not be the only one defining "correct". Spaw
 Commit the spec and its tests together as `test: spec and acceptance tests for <slug>` before any implementation. Then:
 
 1. Write the marker `.claude/ship-acceptance.json` (git-ignored by the repo's global ignore; never commit it): `{"spec": "<slug>", "files": ["<test paths>"], "runner": ["<test runner config and the file defining the test script, e.g. package.json, vitest.config.ts, pyproject.toml>"], "cmd": "<command that runs only them>", "baseline": "<sha of that test commit>"}`.
-2. Write the pointer `~/.claude/ship-active` with Bash so the variable expands: `printf '%s\nsession=%s\n' "$(git rev-parse --show-toplevel)" "$CLAUDE_CODE_SESSION_ID" > ~/.claude/ship-active`.
-3. `cat` the pointer: line 2 must hold a real id (empty or a literal `$` → the hooks ignore it; fix it).
-4. `grep -l acceptance-guard ~/.claude/settings.json .claude/settings.json 2>/dev/null`. No match → the hooks are off in this session (e.g. a cloud session without agent-kit installed): tell the owner the tests are protected only by `/land`'s diff, and continue.
+2. From the build worktree register the test command you just verified: `~/.claude/skills/_forge/acceptance-session.sh start . '<verified test command>'`. On resume establish the command again from the test commit and trusted runner configuration before registering. Never load a shell command from the checkout marker.
+3. `grep -l acceptance-guard ~/.claude/settings.json .claude/settings.json 2>/dev/null`. No match → the hooks are off in this session (e.g. a cloud session without agent-kit installed): tell the owner the tests are protected only by `/land`'s diff, and continue.
 
-Hooks use them to block edits to these files and to the marker (Edit/Write and shell writes) and to run them when you stop, wherever this session started; other sessions ignore the pointer. After step 1, change only `reviewed` in the marker, with the Edit tool.
+Hooks use them to block edits to these files and to the marker (Edit/Write and shell writes) and to run them when you stop, wherever this session started; each session has its own registration. After step 1, change only `reviewed` in the marker, with the Edit tool.
 
 Marker lifecycle:
-- **Pause** (owner says stop for now, or the session ends mid-build) → remove `~/.claude/ship-active` only if its first line is this checkout; keep the marker and `ship-next.md` so a new session resumes (and rewrites the pointer with its own session).
-- **Cancel** (owner abandons the spec) → remove the marker, `ship-next.md` and the pointer, and add `## Cancelled` with the date to the spec file (and the PR body, if a PR exists).
+- **Pause** (owner says stop for now, or the session ends mid-build) → run `~/.claude/skills/_forge/acceptance-session.sh clear <checkout>`; keep the marker and `ship-next.md` so a new session resumes (and registers its own command).
+- **Cancel** (owner abandons the spec) → remove the marker, `ship-next.md` and clear the registration, and add `## Cancelled` with the date to the spec file (and the PR body, if a PR exists).
 - **Done** → `/land` removes all three after the owner merges.
 - **Leftovers** from an earlier spec (a marker whose `spec` isn't this slug): its PR merged or the spec says `## Cancelled` → remove them before step 2; its PR still open → stop and ask the owner.
 

@@ -75,7 +75,14 @@ def main(folder):
         for sec in REQUIRED_SECTIONS:
             if not re.search(rf"^{re.escape(sec)}\s*$", text, re.MULTILINE):
                 errors.append(f"{sid}: missing section '{sec}'")
-        if "- [ ]" not in text:
+        acceptance = re.search(
+            r"^## Acceptance[ \t]*\r?\n(.*?)(?=^#{1,2} |\Z)",
+            text,
+            re.MULTILINE | re.DOTALL,
+        )
+        if not acceptance or not re.search(
+            r"^[ \t]*- \[ \] \S", acceptance[1], re.MULTILINE
+        ):
             errors.append(f"{sid}: Acceptance has no '- [ ]' items")
         d = field(text, "Depends on")
         o = field(text, "Owns")

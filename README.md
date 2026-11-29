@@ -42,6 +42,8 @@ cp config.example.json ~/.config/agent-kit/config.json   # owner and projects fo
 
 `--wire-hooks` adds the hooks in `hooks/settings.example.json` to `~/.claude/settings.json` (the old file is kept as `settings.json.bak-<time>`); without it, merge them by hand. `/plan-project` and `/shape` also use `grilling`, `domain-modeling`, `codebase-design` and `prototype` from [mattpocock/skills](https://github.com/mattpocock/skills) (`npx skills add https://github.com/mattpocock/skills --skill <name>`).
 
+When resuming a build after upgrading an existing installation, register its verified test command from the build worktree as described in `/ship` step 2. The Stop hook uses a private per-session record under `~/.claude/ship-sessions/`.
+
 ## Cloud sessions
 
 Claude Code cloud sessions don't get your `~/.claude`, so the skills and hooks are missing there and `/ship` warns that the acceptance tests are protected only by `/land`. To have them, add agent-kit to the cloud environment's repositories and install it in the environment's setup script (it runs as root before Claude starts; sessions without agent-kit skip it):
