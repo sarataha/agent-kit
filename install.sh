@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Install the kit into ~/.claude (skills/ and hooks/), filling {{OWNER}} and {{PROJECTS}} from the config.
 # Usage: ./install.sh [--wire-hooks] [config.json]   default config: ~/.config/agent-kit/config.json
-# CLAUDE_DIR overrides the target (default ~/.claude). Re-running updates what this script installed;
-# a skill folder it didn't install is skipped, and a different existing hook is kept as <name>.bak.
+# CLAUDE_DIR overrides the target (default ~/.claude). Re-running updates what this script installed
+# and removes installed skills the kit no longer has; a skill folder it didn't install is skipped,
+# and a different existing hook is kept as <name>.bak.
 # --wire-hooks also merges hooks/settings.example.json into <target>/settings.json (old file kept as
 # settings.json.bak-<time>); existing registrations count toward coverage for the installed script and event.
 set -euo pipefail
@@ -39,6 +40,12 @@ for d in "$here"/skills/*/; do
     OWNER=$owner PROJECTS=$projects perl -pi -e 's/\{\{OWNER\}\}/$ENV{OWNER}/g; s/\{\{PROJECTS\}\}/$ENV{PROJECTS}/g' "$f"
   done || true
   echo "skill $name"
+done
+for out in "$dest"/skills/*/; do
+  name=$(basename "$out")
+  [ -f "$out/.agent-kit" ] && [ ! -d "$here/skills/$name" ] || continue
+  rm -rf "${out%/}"
+  echo "removed skill $name: no longer in agent-kit"
 done
 
 for h in "$here"/hooks/*.sh; do

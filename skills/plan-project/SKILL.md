@@ -26,7 +26,7 @@ Copy this checklist and tick it as you go:
 - No repo yet → suggest `/new-project` first.
 - Read `AGENTS.md`, the code, existing `specs/`, `GLOSSARY.md`, `docs/adr/`.
 - Empty repo and a vague idea → ask the owner for material (notes, similar tools, screenshots, examples) before grilling. Continue only with material or the owner's explicit "none".
-- `specs/<project>/` already holds a released plan (a next milestone of an existing product) → never rewrite it. Plan the milestone in a new folder `specs/<project>-<milestone>/` with its own (possibly small) `01` slice, and copy the released plan's Journey check under Regression journeys. A change too small for a milestone goes through `/shape` + `/ship`.
+- `specs/<project>/` already holds a released plan (a next milestone of an existing product) → never rewrite it. Plan the milestone in a new folder `specs/<project>-<milestone>/` with its own (possibly small) `01` slice, and copy the released plan's Journey check under Regression journeys. A change too small for a milestone goes through `/shape` + `/build`.
 
 Done when: you can say in one sentence what the project is and what already exists.
 

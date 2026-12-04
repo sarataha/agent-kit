@@ -50,13 +50,32 @@ class InstallTest(unittest.TestCase):
             self.assertTrue(os.access(self.dest / "hooks" / name, os.X_OK), name)
 
     def test_skips_foreign_skill(self):
-        mine = self.dest / "skills" / "ship"
+        mine = self.dest / "skills" / "build"
         mine.mkdir(parents=True)
-        (mine / "SKILL.md").write_text("my own ship skill\n")
+        (mine / "SKILL.md").write_text("my own build skill\n")
         res = install(self.dest, self.cfg)
         self.assertEqual(res.returncode, 0, res.stderr)
-        self.assertIn("skip skill ship", res.stderr)
-        self.assertEqual((mine / "SKILL.md").read_text(), "my own ship skill\n")
+        self.assertIn("skip skill build", res.stderr)
+        self.assertEqual((mine / "SKILL.md").read_text(), "my own build skill\n")
+
+    def test_removes_dropped_kit_skill_only(self):
+        dropped = self.dest / "skills" / "ship"
+        dropped.mkdir(parents=True)
+        (dropped / ".agent-kit").touch()
+        mine = self.dest / "skills" / "mine"
+        mine.mkdir()
+        (mine / "SKILL.md").write_text("my own skill\n")
+        target = self.tmp / "elsewhere"
+        target.mkdir()
+        (target / "SKILL.md").write_text("linked skill\n")
+        (self.dest / "skills" / "linked").symlink_to(target)
+        res = install(self.dest, self.cfg)
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertFalse(dropped.exists())
+        self.assertIn("removed skill ship", res.stdout)
+        self.assertTrue((mine / "SKILL.md").exists())
+        self.assertTrue((self.dest / "skills/linked/SKILL.md").exists())
+        self.assertTrue((self.dest / "skills/build/.agent-kit").exists())
 
     def test_wire_hooks_merges_once(self):
         self.dest.mkdir()

@@ -8,7 +8,7 @@ Small changes:
 
 ```
 /shape <idea>          validate, spar on scope, write specs/<slug>.md
-/ship <repo> <slug>    acceptance tests by a separate agent, implement, exercise, PR, independent review
+/build <repo> <slug>    acceptance tests by a separate agent, implement, exercise, PR, independent review
 /guard <repo>#<pr>     loop on CI, review comments and rebases until green
 /land <repo>#<pr>      mechanical checks + fresh-context risk verdict
 ```
@@ -42,11 +42,11 @@ cp config.example.json ~/.config/agent-kit/config.json   # owner and projects fo
 
 `--wire-hooks` adds the hooks in `hooks/settings.example.json` to `~/.claude/settings.json` (the old file is kept as `settings.json.bak-<time>`); without it, merge them by hand. `/plan-project` and `/shape` also use `grilling`, `domain-modeling`, `codebase-design` and `prototype` from [mattpocock/skills](https://github.com/mattpocock/skills) (`npx skills add https://github.com/mattpocock/skills --skill <name>`).
 
-When resuming a build after upgrading an existing installation, register its verified test command from the build worktree as described in `/ship` step 2. The Stop hook uses a private per-session record under `~/.claude/ship-sessions/`.
+When resuming a build after upgrading an existing installation, register its verified test command from the build worktree as described in `/build` step 2. The Stop hook uses a private per-session record under `~/.claude/ship-sessions/`.
 
 ## Cloud sessions
 
-Claude Code cloud sessions don't get your `~/.claude`, so the skills and hooks are missing there and `/ship` warns that the acceptance tests are protected only by `/land`. To have them, add agent-kit to the cloud environment's repositories and install it in the environment's setup script (it runs as root before Claude starts; sessions without agent-kit skip it):
+Claude Code cloud sessions don't get your `~/.claude`, so the skills and hooks are missing there and `/build` warns that the acceptance tests are protected only by `/land`. To have them, add agent-kit to the cloud environment's repositories and install it in the environment's setup script (it runs as root before Claude starts; sessions without agent-kit skip it):
 
 ```sh
 if [ -d agent-kit ]; then
@@ -58,4 +58,4 @@ fi
 ## Checking the checks
 
 - New repos get a `verify` skill (the smoke test agents run before committing) and a `REVIEW.md`; review misses become `REVIEW.md` lines (`skills/_forge/workflow.md`, "Drift → guardrail").
-- `/ship` and `/run-project` commits carry a `Verified:` trailer, so `git log --grep 'Verified: tests; not exercised'` finds what was never run.
+- `/build` and `/run-project` commits carry a `Verified:` trailer, so `git log --grep 'Verified: tests; not exercised'` finds what was never run.

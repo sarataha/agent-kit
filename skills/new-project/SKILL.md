@@ -54,7 +54,7 @@ description: Build and start <name>, drive a changed path end to end, and stop i
 Report the commands and their exact output.
 ```
 
-**`REVIEW.md`**: what reviewers check here. `/ship`, `/run-project` and `/land` read it from the base branch, so a PR can't change its own rules:
+**`REVIEW.md`**: what reviewers check here. `/build`, `/run-project` and `/land` read it from the base branch, so a PR can't change its own rules:
 ```
 # Review
 Failure here looks like: <e.g. "the CLI exits 0 on error", "a report total is wrong">.
@@ -93,4 +93,4 @@ Deps: stdlib first; else latest stable, verified not deprecated.
 
 ## 5. Report
 
-Repo URL, visibility, CI status. Next: `/shape <first feature>`, then `/ship <repo> <slug>`.
+Repo URL, visibility, CI status. Next: `/shape <first feature>`, then `/build <repo> <slug>`.

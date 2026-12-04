@@ -5,7 +5,7 @@ description: Validate an idea before building (competitors, demand signal, kill 
 
 # /shape <idea>
 
-Human-heavy step. Spar, don't transcribe. Output: a verdict, then specs an agent can `/ship` with no follow-up questions.
+Human-heavy step. Spar, don't transcribe. Output: a verdict, then specs an agent can `/build` with no follow-up questions.
 
 ## 1. Validate (new product or big feature)
 
@@ -82,7 +82,7 @@ An agent can't fix a blocker you shaped in. For each slice, check it can be done
 
 Show the slice list (titles + one-line outcome) and get a yes before creating anything.
 
-- Repo exists: write each spec to `{{PROJECTS}}/<repo>/specs/<slug>.md` in the main checkout. Run the repo's formatter on it (e.g. `npx prettier --write`). Don't commit or push: `/ship` commits the spec with its acceptance tests, so it reaches `main` with the feature. Validation brief (step 1) goes in `specs/<feature>-brief.md` and lists the slice specs.
+- Repo exists: write each spec to `{{PROJECTS}}/<repo>/specs/<slug>.md` in the main checkout. Run the repo's formatter on it (e.g. `npx prettier --write`). Don't commit or push: `/build` commits the spec with its acceptance tests, so it reaches `main` with the feature. Validation brief (step 1) goes in `specs/<feature>-brief.md` and lists the slice specs.
 - No repo yet: suggest `/new-project` first, then write the specs.
 
-Report: spec paths, which one to `/ship` first (`/ship <repo> <slug>`).
+Report: spec paths, which one to `/build` first (`/build <repo> <slug>`).
