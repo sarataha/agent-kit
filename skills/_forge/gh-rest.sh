@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# REST-only GitHub helpers for the forge skills (ship/guard/land).
+# REST-only GitHub helpers for the forge skills (build/guard/land).
 # Cloud sessions block GraphQL, so `gh pr` / `gh issue` fail there; `gh api` REST works everywhere.
 # Usage: gh-rest.sh <cmd> <owner/repo> [args]
 set -euo pipefail

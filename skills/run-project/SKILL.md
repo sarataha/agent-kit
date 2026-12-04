@@ -126,7 +126,7 @@ No token or usage figures in the PR. Never merge it.
 ## Release lifecycle (ongoing products)
 
 - **Released:** the owner merged the release PR → status `released <main merge SHA>`, `Finished:` time. With `delete_branch_on_merge` on and no ruleset protecting `dev`, GitHub deletes `dev` at that merge; the next preflight recreates it from `main`. A ruleset blocking deletion of `dev` keeps it. A squash-merged release leaves `main` outside `dev`'s history, so the next release PR would show every old change again: when `main`'s tree equals the release candidate's tree, push `git merge -s ours origin/main` onto `dev` (from a detached worktree of `origin/dev`; check the tree is unchanged before pushing). It records the history and changes no file, so it needs no gate. Not-done slices and open risks are listed in the status file for the next milestone.
-- **Hotfix:** a change made on `main` directly (small mode, `/ship` against `main`) is fine; the next preflight syncs `main` into `dev`.
+- **Hotfix:** a change made on `main` directly (small mode, `/build` against `main`) is fine; the next preflight syncs `main` into `dev`.
 - **Next milestone:** a released plan is not run again; plan the next one with `/plan-project` (its step 1 says how).
 
 ## 5. Report

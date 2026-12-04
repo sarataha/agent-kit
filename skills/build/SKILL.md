@@ -1,9 +1,9 @@
 ---
-name: ship
-description: Implement a shaped spec (`specs/<slug>.md`), exercise the change for real, open a PR with an Exercised section, then have it reviewed by someone other than the writer. With --through, continues into /guard then /land. Use when the user runs /ship <repo> <slug> or asks to implement a spec end to end.
+name: build
+description: Implement a shaped spec (`specs/<slug>.md`), exercise the change for real, open a PR with an Exercised section, then have it reviewed by someone other than the writer. With --through, continues into /guard then /land. Use when the user runs /build <repo> <slug> or asks to implement a spec end to end.
 ---
 
-# /ship <repo> <slug> [--through]
+# /build <repo> <slug> [--through]
 
 Goal: a PR that is correct, exercised, and reviewed by someone other than you. Runs locally; the owner merges.
 

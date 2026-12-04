@@ -12,7 +12,7 @@ Goal: PR is green, mergeable, and every review comment is answered. You fix your
 ## Setup
 
 - Repo missing from the argument and cwd isn't inside the repo → ask which repo. Work in the repo checkout.
-- `gh pr view <pr> --json headRefName,baseRefName,headRefOid,mergeStateStatus`. Find the build's checkout: the worktree in `git worktree list --porcelain` whose branch is the head branch (where `/ship` left the marker); use it, else check out the head branch. Its HEAD must equal `headRefOid` (fetch and fast-forward if behind; otherwise stop and report). It has a marker → establish and register the test command as in /ship step 2 (including for a checkout created before session registration was added).
+- `gh pr view <pr> --json headRefName,baseRefName,headRefOid,mergeStateStatus`. Find the build's checkout: the worktree in `git worktree list --porcelain` whose branch is the head branch (where `/build` left the marker); use it, else check out the head branch. Its HEAD must equal `headRefOid` (fetch and fast-forward if behind; otherwise stop and report). It has a marker → establish and register the test command as in /build step 2 (including for a checkout created before session registration was added).
 - Read repo `AGENTS.md` for lint/test commands.
 
 ## Loop (max 6 iterations)
@@ -26,7 +26,7 @@ Goal: PR is green, mergeable, and every review comment is answered. You fix your
 
 If behaviour changed during fixes, re-exercise and update `## Exercised` in the PR body (`gh pr edit <pr> --body-file <file>`).
 
-**Re-review after pushes.** If the head differs from `reviewed` in `.claude/ship-acceptance.json` (or there is no marker and you pushed code), run `/ship` step 6 on the new commits only (code review + spec check, one round) and set `reviewed` to the SHA they were given (Edit tool; shell writes to the marker are blocked). Max 2 such rounds per `/guard` run. Fixes pushed after the last round leave `reviewed` behind the head; say so (`/land` flags it). A rebase with no conflicts and no other change (`git range-diff $(git merge-base <reviewed> origin/<base>)..<reviewed> origin/<base>..<head>` shows every commit as `=`) needs no round: set `reviewed` to the new head and note the range-diff in the report. Acceptance tests stay protected: the marker and hooks remain active through `/guard`.
+**Re-review after pushes.** If the head differs from `reviewed` in `.claude/ship-acceptance.json` (or there is no marker and you pushed code), run `/build` step 6 on the new commits only (code review + spec check, one round) and set `reviewed` to the SHA they were given (Edit tool; shell writes to the marker are blocked). Max 2 such rounds per `/guard` run. Fixes pushed after the last round leave `reviewed` behind the head; say so (`/land` flags it). A rebase with no conflicts and no other change (`git range-diff $(git merge-base <reviewed> origin/<base>)..<reviewed> origin/<base>..<head>` shows every commit as `=`) needs no round: set `reviewed` to the new head and note the range-diff in the report. Acceptance tests stay protected: the marker and hooks remain active through `/guard`.
 
 ## Stop early
 
